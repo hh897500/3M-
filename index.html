@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>새해 소원으로 트리 꾸미기 | 3M 캠퍼스어택</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Inter 폰트 사용 */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f4ff; /* 아주 연한 보라색 배경 */
+        }
+        /* 트리 컨테이너 (스크롤 방지 및 중앙 정렬) */
+        .tree-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            position: relative;
+            padding-top: 50px;
+        }
+        /* 포스트잇 메모 스타일 */
+        .postit {
+            position: absolute;
+            cursor: pointer;
+            padding: 4px 6px;
+            font-size: 10px;
+            line-height: 1.2;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 80px; /* 작은 크기 유지 */
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transform-origin: center;
+            transition: transform 0.2s;
+        }
+        .postit:hover {
+            z-index: 20; /* 호버 시 위로 */
+            transform: scale(1.5) rotate(var(--rotation, 0deg)); /* 크기 키우기 */
+            white-space: normal;
+            height: auto;
+            max-width: 120px;
+            padding: 8px 10px;
+            font-size: 12px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+            text-align: left;
+        }
+        /* 모달 입력창 스타일 */
+        #memo-input {
+            resize: none;
+            height: 150px;
+            border: none;
+            outline: none;
+            padding: 20px;
+            font-size: 16px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="p-6 text-center bg-white shadow-md">
+        <h1 class="text-3xl font-extrabold text-green-700">
+            새해 소원으로 트리 꾸미기
+        </h1>
+        <p class="mt-2 text-sm text-gray-500">
+            3M과 함께 올 한 해 이룬 것을 돌아보고, 새해 소원을 적어 트리에 달아보세요!
+        </p>
+    </header>
+
+    <!-- Main Content: Tree Area -->
+    <main class="flex-grow p-4 overflow-y-auto">
+        <div class="tree-container" id="tree-area">
+            <!-- SVG Christmas Tree -->
+            <svg viewBox="0 0 300 350" class="w-full h-full" id="wish-tree">
+                <!-- Trunk (갈색) -->
+                <rect x="120" y="300" width="60" height="50" fill="#8B4513" rx="10" ry="10"/>
+
+                <!-- Star (노란색) -->
+                <polygon points="150,0 165,40 210,40 175,65 190,110 150,85 110,110 125,65 90,40 135,40" fill="#FFD700" stroke="#FFAC33" stroke-width="2"/>
+
+                <!-- Tree Layers (초록색) -->
+                <path d="M50,120 Q150,50 250,120 L220,160 Q150,100 80,160 Z" fill="#38761D" filter="url(#shadow)"/>
+                <path d="M30,180 Q150,120 270,180 L240,230 Q150,180 60,230 Z" fill="#6AA84F" filter="url(#shadow)"/>
+                <path d="M10,240 Q150,200 290,240 L260,300 Q150,250 40,300 Z" fill="#8FBC8F" filter="url(#shadow)"/>
+
+                <!-- Shadow definition for depth -->
+                <defs>
+                    <filter id="shadow">
+                        <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.1"/>
+                    </filter>
+                </defs>
+                <!-- Notes will be appended here by JavaScript -->
+            </svg>
+            <!-- Post-it Notes will be dynamically attached here -->
+            <div id="notes-container"></div>
+        </div>
+    </main>
+
+    <!-- Floating Button Section -->
+    <div class="p-4 bg-white border-t border-gray-200 sticky bottom-0 z-10">
+        <button id="add-note-btn" class="w-full py-4 text-white text-lg font-bold rounded-xl shadow-lg transition duration-150 ease-in-out" style="background-color: #FF5A5F; box-shadow: 0 4px 10px rgba(255, 90, 95, 0.4);">
+            ✨ 내 소원 트리 달기 ✨
+        </button>
+    </div>
+
+    <!-- Modal for Adding Note -->
+    <div id="note-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="w-full max-w-sm rounded-lg shadow-2xl transform transition-all scale-100" style="background-color: #fefefe;">
+            <div id="memo-container" class="p-6 rounded-lg">
+                <h2 class="text-xl font-bold mb-4 text-gray-700">소원 메모 작성하기</h2>
+                <textarea id="memo-input" placeholder="올해 이룬 것이나 새해 소원을 적어주세요! (최대 50자)" maxlength="50" class="w-full rounded-md" style="transition: background-color 0.3s;"></textarea>
+                <div class="mt-4 flex justify-end space-x-3">
+                    <button id="cancel-btn" class="px-4 py-2 text-gray-600 bg-gray-200 rounded-lg font-semibold hover:bg-gray-300 transition">취소</button>
+                    <button id="submit-btn" class="px-4 py-2 text-white bg-green-500 rounded-lg font-semibold hover:bg-green-600 transition disabled:opacity-50" disabled>트리에 달기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firestore 디버그 로깅 활성화 (오류 발생 시 디버깅에 유용)
+        setLogLevel('debug');
+
+        // ------------------
+        // 1. Firebase 설정 및 초기화
+        // ------------------
+
+        // Canvas 환경에서 제공되는 전역 변수 사용
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        const NOTE_COLORS = {
+            red: '#FF7F7F',    // 밝은 빨강 (Post-it Super Sticky Red)
+            yellow: '#FFFF80', // 밝은 노랑 (Post-it Classic Yellow)
+            blue: '#B3C8FF',   // 밝은 파랑
+            green: '#A0E8A0'   // 밝은 초록
+        };
+        const colorKeys = Object.keys(NOTE_COLORS);
+
+        // Firebase 초기화 함수
+        async function initFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is empty. Cannot initialize.");
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // 인증 처리
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log("Signed in with custom token.");
+                } else {
+                    await signInAnonymously(auth);
+                    console.log("Signed in anonymously.");
+                }
+
+                // 인증 상태 확인 및 사용자 ID 설정
+                auth.onAuthStateChanged(user => {
+                    if (user) {
+                        userId = user.uid;
+                        isAuthReady = true;
+                        console.log("User authenticated, UID:", userId);
+                        // 인증 완료 후 실시간 메모 리스너 시작
+                        listenForNotes();
+                    } else {
+                        // 익명 로그인 실패 등 처리
+                        console.log("No user signed in.");
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization or sign-in failed:", error);
+                // 사용자에게 오류 메시지 표시 (Alert 사용 금지, 커스텀 UI 사용)
+                document.getElementById('notes-container').innerHTML = 
+                    `<p class="text-center text-red-500 mt-8">데이터 로딩 중 오류가 발생했습니다. (Console 확인)</p>`;
+            }
+        }
+
+        // ------------------
+        // 2. DOM 요소 및 UI 상호작용
+        // ------------------
+
+        const modal = document.getElementById('note-modal');
+        const addNoteBtn = document.getElementById('add-note-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const memoInput = document.getElementById('memo-input');
+        const memoContainer = document.getElementById('memo-container');
+        const notesContainer = document.getElementById('notes-container');
+
+        let currentNoteColor = '';
+
+        // 메모 입력창 열기
+        addNoteBtn.addEventListener('click', () => {
+            // 랜덤 색상 선택 및 적용
+            const randomColorKey = colorKeys[Math.floor(Math.random() * colorKeys.length)];
+            currentNoteColor = NOTE_COLORS[randomColorKey];
+            
+            // 입력창 배경색 변경
+            memoInput.style.backgroundColor = currentNoteColor;
+            memoInput.value = '';
+            submitBtn.disabled = true;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // 모바일에서 키보드가 올라올 때를 대비해 스크롤 방지
+            document.body.style.overflow = 'hidden';
+        });
+
+        // 메모 입력창 닫기
+        cancelBtn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = 'auto';
+        });
+
+        // 입력 내용 감지 (글자 수 제한 및 버튼 활성화/비활성화)
+        memoInput.addEventListener('input', () => {
+            const trimmedValue = memoInput.value.trim();
+            submitBtn.disabled = trimmedValue.length === 0 || trimmedValue.length > 50;
+        });
+
+        // 메모 제출 로직
+        submitBtn.addEventListener('click', async () => {
+            const content = memoInput.value.trim();
+            if (content.length > 0 && content.length <= 50) {
+                submitBtn.disabled = true;
+                await saveNote(content, currentNoteColor);
+                submitBtn.disabled = false;
+                cancelBtn.click(); // 메모 닫기
+            }
+        });
+
+        // ------------------
+        // 3. Firestore 데이터 관리
+        // ------------------
+
+        // 새 메모를 Firestore에 저장
+        async function saveNote(content, color) {
+            if (!db || !userId) {
+                console.error("Database or User ID is not ready.");
+                return;
+            }
+
+            // 공개 데이터 경로: /artifacts/{appId}/public/data/{your_collection_name}
+            const collectionPath = `artifacts/${appId}/public/data/wishes`;
+
+            try {
+                await addDoc(collection(db, collectionPath), {
+                    userId: userId,
+                    content: content,
+                    color: color,
+                    timestamp: serverTimestamp(),
+                    // 트리에 메모를 무작위로 배치하기 위한 좌표 (0~100 사이의 퍼센트)
+                    xPercent: Math.random() * 80 + 10, // 10% ~ 90%
+                    yPercent: Math.random() * 50 + 20, // 20% ~ 70% (트리 영역에 맞게 조정)
+                    rotation: Math.random() * 20 - 10 // -10deg ~ 10deg
+                });
+                console.log("Note saved successfully!");
+            } catch (error) {
+                console.error("Error writing document: ", error);
+            }
+        }
+
+        // Firestore에서 실시간으로 메모 리스닝
+        function listenForNotes() {
+            if (!db) return;
+            
+            // 공개 데이터 경로
+            const collectionPath = `artifacts/${appId}/public/data/wishes`;
+
+            // 쿼리 설정: 최신 100개만 가져오도록 제한 (트래픽 및 성능 최적화)
+            const notesQuery = query(
+                collection(db, collectionPath)
+                // orderBy("timestamp", "desc"), // 정렬은 메모리에서 처리하는 것이 성능상 유리
+                // limit(100) // 필요하다면 limit 추가
+            );
+
+            onSnapshot(notesQuery, (snapshot) => {
+                const notes = [];
+                snapshot.forEach(doc => {
+                    notes.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // 메모리에서 시간순으로 정렬 (최신이 아래에 배치되도록)
+                notes.sort((a, b) => (a.timestamp?.toMillis() || 0) - (b.timestamp?.toMillis() || 0));
+
+                renderTreeNotes(notes);
+            }, (error) => {
+                console.error("Error listening to documents: ", error);
+            });
+        }
+
+        // ------------------
+        // 4. 메모 렌더링 (트리 위에 포스트잇 배치)
+        // ------------------
+
+        // 메모 목록을 받아 트리 위에 렌더링
+        function renderTreeNotes(notes) {
+            // 기존 메모 삭제
+            notesContainer.innerHTML = '';
+            
+            // 트리 SVG의 크기를 기준으로 좌표 계산
+            const treeArea = document.getElementById('tree-area');
+            const treeBounds = treeArea.getBoundingClientRect();
+            
+            notes.forEach(note => {
+                // xPercent, yPercent를 사용하여 위치 계산 (상대 위치)
+                const x = note.xPercent;
+                const y = note.yPercent;
+                
+                const noteEl = document.createElement('div');
+                noteEl.className = 'postit text-gray-800';
+                noteEl.id = `note-${note.id}`;
+                
+                // 포스트잇 내용 설정
+                noteEl.textContent = note.content;
+                
+                // 색상 및 위치, 회전 설정
+                noteEl.style.backgroundColor = note.color;
+                
+                // 상대 좌표를 absolute positioning으로 변환
+                // 트리 컨테이너를 기준으로 위치를 설정합니다.
+                noteEl.style.left = `${x}%`;
+                noteEl.style.top = `${y}%`;
+                noteEl.style.transform = `rotate(${note.rotation}deg)`;
+                noteEl.style.setProperty('--rotation', `${note.rotation}deg`);
+
+                // 모바일에서 메모 터치 시 확대되도록 이벤트 추가
+                noteEl.addEventListener('click', () => {
+                    // 메모 확대/축소 토글
+                    const isExpanded = noteEl.classList.toggle('scale-150');
+                    if (isExpanded) {
+                        noteEl.style.zIndex = '30';
+                        noteEl.style.maxWidth = '180px';
+                        noteEl.style.height = 'auto';
+                        noteEl.style.whiteSpace = 'normal';
+                        noteEl.style.transform = `scale(1.5) rotate(${note.rotation}deg)`;
+                    } else {
+                        noteEl.style.zIndex = '20';
+                        noteEl.style.maxWidth = '80px';
+                        noteEl.style.height = '30px';
+                        noteEl.style.whiteSpace = 'nowrap';
+                        noteEl.style.transform = `rotate(${note.rotation}deg)`;
+                    }
+                });
+
+                notesContainer.appendChild(noteEl);
+            });
+            
+            console.log(`${notes.length} notes rendered on the tree.`);
+        }
+
+        // ------------------
+        // 5. 애플리케이션 시작
+        // ------------------
+        window.onload = initFirebase;
+
+    </script>
+</body>
+</html>
